@@ -54,7 +54,7 @@ This project was developed to apply Python programming concepts to basic bioinfo
 4. Run the following command:
 
 ```bash
-python fasta_analyzer.py
+fasta_analyzer.py
 ```
 
 5. Enter the FASTA filename when prompted.

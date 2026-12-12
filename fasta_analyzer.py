@@ -1,14 +1,13 @@
-
-# Functions
+# FUNCTIONS
 
 def nucl_frequency(seq):
     for base in "ATGCN":
-        print(f"{base}:{seq.count(base)}")
+        print(f"{base}: {seq.count(base)}")
 
 
 def nucl_perc_freq(seq):
-    for base in "ATGCN":
-        print(f"{base}:{(seq.count(base)/len(seq))*100:.2f}%")
+    for base in 'ATGCN':
+        print(f"{base}: {(seq.count(base)/len(seq))*100:.2f}%")
 
 
 def GC_perc(seq):
@@ -21,158 +20,193 @@ def AT_perc(seq):
 
 def aa_frequency(seq):
     for aa in 'GAVLISTPDNQECMKRHFYW':
-        print(f"{aa}:{seq.count(aa)}")
+        print(f"{aa}: {seq.count(aa)}")
 
 
 def aa_perc_freq(seq):
     for aa in 'GAVLISTPDNQECMKRHFYW':
-        print(f"{aa}:{(seq.count(aa)/len(seq))*100:.2f}%")
+        print(f"{aa}: {(seq.count(aa)/len(seq))*100:.2f}%")
 
 
 def least_abundant_aa(seq):
-    least=len(seq)
-    least_aa=None
+    least = len(seq)
 
     for aa in 'GAVLISTPDNQECMKRHFYW':
-        freq=seq.count(aa)
-        if freq>0 and freq<least:
-            least=freq
-            least_aa=aa
+        freq = seq.count(aa)
+
+        if freq > 0 and freq < least:
+            least = freq
+            least_aa = aa
 
     return least_aa, least
 
 
 def most_abundant_aa(seq):
-    most=0
-    most_aa=None
+    most = 0
 
     for aa in 'GAVLISTPDNQECMKRHFYW':
-        freq=seq.count(aa)
-        if freq>most:
-            most=freq
-            most_aa=aa
+        freq = seq.count(aa)
+
+        if freq > most:
+            most = freq
+            most_aa = aa
 
     return most_aa, most
 
 
 def hydrophobic_perc(seq):
-    hydrophobic='GAVLIMFWP'
+    hydrophobic = 'GAVLIMFWP'
     count = sum(seq.count(aa) for aa in hydrophobic)
-    return (count/len(seq))*100
+    return (count / len(seq)) * 100
 
 
 def polar_perc(seq):
-    polar='STNQCY'
-    count=sum(seq.count(aa) for aa in polar)
-    return (count/len(seq))*100
+    polar = 'STNQCY'
+    count = sum(seq.count(aa) for aa in polar)
+    return (count / len(seq)) * 100
 
 
 def positive_perc(seq):
-    positive='KRH'
-    count=sum(seq.count(aa) for aa in positive)
-    return (count/len(seq))*100
+    positive = 'KRH'
+    count = sum(seq.count(aa) for aa in positive)
+    return (count / len(seq)) * 100
 
 
 def negative_perc(seq):
-    negative='DE'
-    count=sum(seq.count(aa) for aa in negative)
-    return (count/len(seq))*100
+    negative = 'DE'
+    count = sum(seq.count(aa) for aa in negative)
+    return (count / len(seq)) * 100
 
 
-# FASTA file reading
+# FASTA FILE READING
 
-filename = input('Enter Fasta filename with .fasta extension: ')
+filename = input('Enter FASTA filename with extension: ')
 
 try:
     with open(filename, 'r') as f:
-        file = f.readlines()
+        lines = f.readlines()
 
 except FileNotFoundError:
     print("1. Make sure your Python code and FASTA file are in the same folder.")
-    print("2. Make sure you have entered the FASTA filename correctly.")
+    print("2. Check whether you entered the filename correctly.")
     exit()
 
-seq=''
 
-for lines in file:
-    if not lines.startswith('>'):
-        seq+=lines.strip()
+# READING MULTIPLE FASTA SEQUENCES
 
-seq=seq.upper()
+seq = {}
+key = None
 
-# Checking for empty sequence
+for line in lines:
+    line = line.strip()
 
-if len(seq)==0:
+    if not line:
+        continue
+
+    if line.startswith('>'):
+        key = line
+
+        # Handling duplicate FASTA headers
+        if key in seq:
+            count = 2
+
+            while f"{key} ({count})" in seq:
+                count += 1
+
+            key = f"{key} ({count})"
+
+        seq[key] = ''
+
+    else:
+        if key is None:
+            print("Error: Sequence found before FASTA header.")
+            exit()
+
+        seq[key] += ''.join(line.split()).upper()
+
+
+# CHECKING FASTA FILE
+
+if len(seq) == 0:
     print("Error: No sequence found in FASTA file.")
     exit()
 
 
-# Sequence identification
+# SEQUENCE TYPE DETECTION
 
-choice=input("Is your sequence DNA or Protein? Enter D/P: ").upper()
+dna_bases = set('ATGCN')
+amino_acids = set('GAVLIPFYWSTCMNQDEKRH')
 
-if choice =='D':
-    if all(char in 'ATGCN' for char in seq):
-        file = 'nucl'
+
+# ANALYSIS OF EACH SEQUENCE
+
+for header, sequence in seq.items():
+
+    print("\n" + "="*55)
+    print("FASTA HEADER:", header)
+    print("="*55)
+
+    if len(sequence) == 0:
+        print("Error: Empty sequence.")
+        continue
+
+    if set(sequence).issubset(dna_bases):
+        seq_type = 'nucl'
+
+    elif set(sequence).issubset(amino_acids):
+        seq_type = 'protein'
+
     else:
-        print("Error: Invalid DNA sequence characters.")
-        exit()
-
-elif choice=='P':
-    if all(char in 'GAVLIPFYWSTCMNQDEKRH' for char in seq):
-        file = 'protein'
-    else:
-        print("Error: Invalid protein sequence characters.")
-        exit()
-
-else:
-    print("Error: Please enter D for DNA and P for Protein.")
-    exit()
+        print("Error: Invalid sequence characters.")
+        continue
 
 
-# For nucleotide sequence
+    # FOR NUCLEOTIDE SEQUENCE
 
-if file=='nucl':
+    if seq_type == 'nucl':
 
-    print("\nSequence type: DNA")
+        print("\nSequence type: DNA")
 
-    print("\nNumber of ambiguous bases is:", seq.count('N'))
+        print("\nNumber of ambiguous bases:", sequence.count('N'))
 
-    print('\nLength of sequence is:', len(seq), 'Nucleotides')
+        print('\nLength of sequence:', len(sequence), 'Nucleotides')
 
-    print('\nNucleotide frequency is:')
-    nucl_frequency(seq)
+        print('\nNucleotide frequency:')
+        nucl_frequency(sequence)
 
-    print('\nNucleotide frequency in % is:')
-    nucl_perc_freq(seq)
+        print('\nNucleotide frequency in %:')
+        nucl_perc_freq(sequence)
 
-    print(f"\nGC percentage is: {GC_perc(seq):.2f}%")
+        print(f"\nGC percentage: {GC_perc(sequence):.2f}%")
 
-    print(f"AT percentage is: {AT_perc(seq):.2f}%")
+        print(f"AT percentage: {AT_perc(sequence):.2f}%")
 
 
-# For protein sequence
+    # FOR PROTEIN SEQUENCE
 
-elif file=='protein':
+    elif seq_type == 'protein':
 
-    print("\nSequence type: Protein")
+        print("\nSequence type: Protein")
 
-    print('\nLength of sequence is:', len(seq), 'Amino Acids')
+        print('\nLength of sequence:', len(sequence), 'Amino Acids')
 
-    print('\nAmino Acid frequency is:')
-    aa_frequency(seq)
+        print('\nAmino Acid frequency:')
+        aa_frequency(sequence)
 
-    print('\nAmino Acid frequency in % is:')
-    aa_perc_freq(seq)
+        print('\nAmino Acid frequency in %:')
+        aa_perc_freq(sequence)
 
-    print('\nLeast abundant amino acid is:', least_abundant_aa(seq))
+        
+        print('\nLeast abundant amino acid:', least_abundant_aa(sequence))
 
-    print('Most abundant amino acid is:', most_abundant_aa(seq))
+        print('Most abundant amino acid:', most_abundant_aa(sequence))
 
-    print(f"\nHydrophobic amino acids: {hydrophobic_perc(seq):.2f}%")
+        print(f"\nHydrophobic amino acids: {hydrophobic_perc(sequence):.2f}%")
 
-    print(f"Polar amino acids: {polar_perc(seq):.2f}%")
+        print(f"Polar amino acids: {polar_perc(sequence):.2f}%")
 
-    print(f"Positively charged amino acids: {positive_perc(seq):.2f}%")
+        print(f"Positively charged amino acids: {positive_perc(sequence):.2f}%")
 
-    print(f"Negatively charged amino acids: {negative_perc(seq):.2f}%")
+        print(f"Negatively charged amino acids: {negative_perc(sequence):.2f}%")
+
+print("\nAnalysis completed!")
